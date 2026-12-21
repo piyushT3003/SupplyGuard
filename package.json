@@ -1,0 +1,20 @@
+{
+  "name": "supplyguard-ai",
+  "version": "5.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "node bundle.cjs",
+    "test": "node bundle.cjs && node --test tests/app.test.cjs",
+    "start": "node serve.cjs",
+    "prestart": "npm run build"
+  },
+  "author": "Piyush Tandale",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/piyushT3003/SupplyGuard.git"
+  },
+  "description": "Supply chain monitoring, anomaly investigation and recovery planning with the JD.com MSOM replay."
+}

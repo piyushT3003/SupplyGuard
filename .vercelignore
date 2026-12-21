@@ -1,0 +1,26 @@
+# Build the browser demo from source. Keep private runtimes and local state out of the build.
+.github/
+tests/
+data/
+dist/
+.venv/
+__pycache__/
+node_modules/
+.env*
+*.py
+*.pyc
+*.sql
+*.sqlite3*
+*.db*
+*.csv
+*.duckdb
+*.pem
+*.key
+*.p12
+*.log
+requirements*.txt
+README.md
+Dockerfile
+.dockerignore
+netlify.toml
+serve.cjs

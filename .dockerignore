@@ -1,0 +1,10 @@
+*
+!src/
+!src/**
+!tests/
+tests/*
+!tests/app.test.cjs
+!server.py
+!agent.py
+!bundle.cjs
+!requirements-server.txt

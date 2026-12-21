@@ -1,0 +1,69 @@
+/* The explorer is a real-time 3D viewport. */
+dialog.vessel{width:min(1170px,95vw);max-height:95svh;padding:0;overflow:auto;border-radius:24px;border-color:#477392;background:linear-gradient(#0a2340,#031324);box-shadow:0 40px 110px #000b,inset 0 1px #d5f8ff17}
+dialog.vessel::backdrop{background:#020c1ed9;backdrop-filter:blur(17px)}
+.shipTop,.shipBottom,.shipTools,.camera{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shipTop{padding:24px 30px 12px}.shipTop h2{margin:6px 0 0;font-size:clamp(1.25rem,2.1vw,2.1rem);letter-spacing:-.036em}
+.shipTop .eyebrow i{width:7px;height:7px;background:#72f8d5;border-radius:50%;box-shadow:0 0 12px #6effd2}
+.shipTop button{border:1px solid #79c7f45e;background:#142e47;width:40px;height:40px;border-radius:50%}
+.dock{position:relative;isolation:isolate;background:radial-gradient(ellipse 57% 64% at 50% 52%,#1b6085,#08335273 61%,transparent)}
+.dock:before{z-index:-1;content:"";position:absolute;inset:0;background-image:radial-gradient(#74d2ff35 1px,transparent 1px);background-size:23px 23px;mask-image:linear-gradient(transparent,black 24%,black 64%,transparent)}
+#freighter{display:block;touch-action:none;width:100%;height:clamp(240px,53svh,590px);cursor:grab}
+#freighter:active{cursor:grabbing}#freighter:focus-visible{outline-offset:-3px}
+.azimuth,#engineTag{position:absolute;bottom:12px;left:30px;font:11px ui-monospace,Consolas,monospace;letter-spacing:.09em;color:#8ec0de;pointer-events:none}
+#engineTag{right:30px;left:auto;text-transform:uppercase}
+.shipTools{padding:14px 30px;gap:16px;justify-content:center;flex-wrap:wrap}
+.camera{background:#041326;border:1px solid #245273;border-radius:12px;gap:0;padding:3px}
+.camera button{height:34px;min-width:40px;padding:0 13px;border-radius:8px;color:#bce2fc}
+.camera button:hover,.shipTop button:hover{background:#154775;color:white}
+.camera [data-voyage=in],.camera [data-voyage=out]{font-size:1.25rem}
+.shipTools .primary{min-width:135px}.shipBottom{border-top:1px solid #1e3954;padding:16px 30px;color:#96b4ca}
+body:has(dialog[open]){overflow:hidden}
+@media(min-width:1111px){body:not(.landing) header{backdrop-filter:none;background:#06172b}}
+@media(max-width:700px){
+ .shipTop{padding:16px 17px 0}.shipTop .eyebrow{font-size:.64rem}.shipTop button{width:34px;height:34px}
+ #freighter{height:clamp(207px,40svh,380px)}.azimuth,#engineTag{font-size:.65rem;bottom:0}.azimuth{left:16px}#engineTag{right:16px}
+ .shipTools{gap:8px;padding:17px 10px}.camera{padding:2px}.camera button{font-size:.8rem;padding:0 9px;min-width:31px}.shipTools .primary{font-size:.82rem}
+ .shipBottom{flex-direction:column;padding:10px 14px 16px;text-align:center}.shipBottom small{font-size:.74rem}
+}
+@keyframes compass{to{transform:rotate(360deg)}}
+@keyframes hoverLight{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes beacon{0%{transform:scale(.92);opacity:.88}80%,100%{transform:scale(1.64);opacity:0}}
+@keyframes skyline{from{scale:1 .15;opacity:.1}to{scale:1 1;opacity:1}}
+@keyframes sweep{0%,100%{translate:0 -16px}50%{translate:0 26px}}
+@keyframes trailLine{to{stroke-dashoffset:-98}}
+@keyframes road{to{stroke-dashoffset:42}}
+@keyframes tide{0%,100%{translate:0 0}50%{translate:0 -1.5px}}
+@keyframes drawLight{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes shine{0%,64%{transform:translateX(-125%)}88%,100%{transform:translateX(125%)}}
+@keyframes onboard{from{opacity:0;transform:perspective(750px) translateY(24px) rotateX(-20deg);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rise{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+@keyframes neon{0%,100%{text-shadow:0 0 10px #6ee7fe1f}50%{text-shadow:0 0 28px #63e2ff87}}
+@keyframes openPanel{from{opacity:0;transform:perspective(1100px) translateY(20px) translateZ(-42px) rotateX(4deg)}to{opacity:1;transform:none}}
+@keyframes loadRail{from{scale:0 1}to{scale:1 1}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still) .landingStats svg{animation:hoverLight 5.6s ease-in-out infinite alternate}
+ body:not(.still) .port .intro{animation:none}
+ body:not(.still) .intro h1>span{animation:onboard .84s cubic-bezier(.18,.76,.21,1) calc(.09s * var(--i,0)) both}
+ body:not(.still) .intro h1 em{animation:neon 5.4s ease infinite}
+ body:not(.still) .intro p,body:not(.still) .calls{animation:rise .8s .29s ease both}
+ body:not(.still) .hub i:before,body:not(.still) .tourBtn i:before{animation:compass 12s linear infinite}
+ body:not(.still) .hub:nth-child(2) i:before{animation-direction:reverse}
+ body:not(.still) .hub i{animation:hoverLight 4.4s ease-in-out calc(-.66s * var(--i,0) + var(--offset,0s)) infinite}
+ body:not(.still) .beacon:before{animation:beacon 2.8s ease-out infinite}
+ body:not(.still) .primary:hover:after,body:not(.still) .enter:after,body:not(.still) .start:hover:after{animation:shine 4.4s ease-in-out infinite}
+ body:not(.still) .orbLine{animation:trailLine 7s linear infinite}
+ body:not(.still) .scanner{animation:sweep 3.5s ease-in-out infinite}
+ body:not(.still) .bob,body:not(.still) .paper{animation:hoverLight 4s calc(-1.4s * var(--i,0)) ease-in-out infinite}
+ body:not(.still) .cityRise{transform-origin:center bottom;transform-box:fill-box;animation:skyline .72s calc(50ms * var(--i)) cubic-bezier(.18,.84,.2,1) both}
+ body:not(.still) .drive{animation:road .86s linear infinite}
+ body:not(.still) .engine{animation:tide 1.7s ease-in-out infinite}
+ body:not(.still) .trendLight,body:not(.still) .measure{animation:drawLight 1.32s .16s ease both}
+ .trendLight{stroke-dasharray:1}
+ body:not(.still) dialog[open]{animation:openPanel .42s cubic-bezier(.2,.75,.26,1) both}
+ body:not(.still) .heading h1,body:not(.still) .heading p{animation:rise .5s ease both}
+ body:not(.still) .heading p{animation-delay:.08s}
+ body:not(.still) .track i{transform-origin:left;animation:loadRail .5s ease-out both}
+}
+body.still *,body.still *:before,body.still *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.holo,.chapter,.shipShortcut{display:none}.heading{padding:0;border:0}.heading p,.heading h1{max-width:none}}
