@@ -4,6 +4,57 @@ SupplyGuard AI turns daily demand spikes into supply chain investigations. Follo
 
 ![SupplyGuard port with a cargo ship and illuminated globe](src/horizon.png)
 
+**Live demo:** https://supplyguard-psi.vercel.app
+
+![Walkthrough of Overview, Investigations, Demand and Recovery](docs/img/demo.gif)
+
+## Results, read carefully
+
+All figures come from the March 2018 JD.com data. The forecast, agent and recovery rows reproduce from this repository. The filter row needs the raw click file: run `python refresh.py --full --download`.
+
+| Question | Result | What it means |
+|---|---|---|
+| Do the flags beat "flag every candidate"? | **No.** Precision 67.0% (69 of 103) against a 69.8% base rate (439 of 629). Recall 15.7%. | The Isolation Forest filter removes candidates but does not pick better ones. The 683 candidates already come from a simple rule (at least twice the prior week and 100 extra clicks). |
+| Does any forecast beat "same as yesterday"? | **No.** Eight methods compared on 10 held-out days. Last day: WAPE 7.80%. The nearest, Drift (3-day), scores 7.40% but was not chosen, because the choice is made on days 8 to 21 only. | None of the other seven methods wins on more than 5 of 10 days. Ten days is a short test, so treat this as weak evidence either way. |
+| Do the flags predict real orders or late deliveries? | **Not measured yet.** `evaluate_outcomes.py` is built and tested on simulated data. It has not been run on the real order and delivery files. | When it is run, the result goes into `docs/outcome_evaluation.md` whether it is good or bad. |
+| Does the investigation agent report what the data says? | 108 of 108 flags reproduce against an independent recomputation. | See `docs/agent_evaluation.md`. This checks the code, not the rules behind it. |
+| Can a misbehaving model make the agent run SQL, change a number or change the database? | 0 of 1,263 scripted bad-model attempts did. Each fell back to the fixed read-only checks. | Scripted failures only. A real model was not called. |
+| Is the recovery ranking robust? | It depends on one number, contribution per unit (price x margin). Emergency purchase leads above about ₹267 per unit and Warehouse transfer between about ₹100 and ₹267. | The default ₹1,200 price and 35% margin are placeholders, not JD.com figures. The Recovery page shows this range. |
+
+### Known failures
+
+- The anomaly filter does not improve on its own candidate rule, as the table shows.
+- The naive forecast is the best-chosen model. The forecasting tab is a fair comparison, not a better forecast.
+- A flag is a click spike. Nothing in the repository yet shows that a flag means a shortage, a demand surge or late deliveries.
+- Order and delivery files are not bundled, so the Recovery scenario uses assumed prices.
+
+### Verify it yourself
+
+```sh
+python evaluate_agent.py                     # writes docs/agent_evaluation.md
+python refresh.py --download                 # fetches the two verified JD.com files into data/
+python evaluate_outcomes.py --data data      # flagged versus unflagged products on real orders and late deliveries
+python supplyguard_cli.py alerts --limit 5   # read-only access to the flags
+```
+
+`evaluate_outcomes.py` refuses to write a report unless both input files match the published checksums. Its statistics (cluster-robust regression by product, a permutation test, and a late-rate comparison with the same clustering) were fixed before the first run. They were checked on simulated data: with no real effect they raised a false alarm 3.5% to 5.5% of the time across the four tests, and a planted effect was found 50 times out of 50.
+
+### Use it from an AI assistant
+
+`mcp_server.py` exposes five read-only tools: `list_alerts`, `get_case`, `investigate_case`, `compare_forecasts` and `known_limits`. None accepts SQL or writes anything.
+
+```sh
+pip install -r requirements-mcp.txt
+python mcp_server.py        # stdio server for Claude Desktop, Claude Code and other MCP clients
+```
+
+### In 90 seconds
+
+SupplyGuard watches daily product clicks, flags unusual spikes, and lets an analyst trace each one through traffic, catalog, inventory and history checks before comparing recovery options. I tested it against its own baselines. The filter does not beat a simple rule and the naive forecast wins. The tooling to check flags against real delivery outcomes is built, and the result will be published either way.
+
+![Overview](docs/img/overview.jpg)
+![Investigations](docs/img/investigations.jpg)
+
 ## Deploy the demo on Vercel
 
 1. Open [New Project](https://vercel.com/new) and import [piyushT3003/SupplyGuard](https://github.com/piyushT3003/SupplyGuard).
@@ -81,7 +132,7 @@ Choose a password with 16 or more characters at the hidden prompt. Visit http://
 | 5. Evidence | Channel lift, anonymous share, recurrence, seller type, availability and optional order results separate observations from hypotheses. |
 | 6. Network | Region drilldown, schematic 3D availability blocks and daily warehouse losses and gains. |
 | 7. Delivery | A local worker or SQL audit handles duplicate packages, split lines, unknown outcomes and special promises. |
-| 8. Forecasting | Four one-day traffic models with rolling error bands, WAPE and MAE. |
+| 8. Forecasting | Eight one-day traffic methods with rolling error bands, WAPE, MAE and days better than the last-day baseline. |
 | 9. Ask data | Local pattern matching for SKUs, dates, signals, recurring alerts and forecasts. No unrestricted text-to-SQL. |
 | 10. Recovery | Four strategies, eight controls, daily service chart, net contribution, decision log and outcome notes. |
 | 11. Evaluation and reporting | Evidence validation, proxy confusion matrix, analyst feedback, CSV, JSON, text and printable reports. |
@@ -98,7 +149,7 @@ The package includes derived summaries from clicks, users, SKU metadata, invento
 - 20,214,515 click rows read and 20,214,001 retained across 31,867 products. The user file contains 457,298 distinct profiles. Catalog coverage is 73 of 73 flagged products. Inventory covers 38 first-party products, with 136,079 source rows and 56 centers across eight regions. A missing record does not reveal units.
 - Training used 50,177 eligible SKU-days on March 8–21. The March 22–31 replay has 38,231 eligible rows. A minimum of twice the prior seven-day mean and 100 extra clicks yields 683 candidates. Applying the 99th percentile of training anomaly scores leaves 108 flags across 73 products. This is 84.2% fewer reviews than the rule alone. The percentile measures rarity.
 - The persistence check includes 629 candidates with an observed following day. A positive means the next day reached twice the original baseline. TP 69, FP 34, FN 370, TN 156. Precision 67.0%, recall 15.7%. The positive rate was 69.8%. The filtered set does not outperform the base rate on this proxy. Keep a separate persistence rule if missing sustained interest is costly. There are no ground-truth disruption labels.
-- Last-day traffic won on March 8–21. Its March 22–31 walk-forward WAPE was 7.80% and MAE 58,454.9 clicks. The test period has only ten days. A click forecast cannot establish sales.
+- Eight one-day methods were compared. Last-day traffic won on March 8–21. Its March 22–31 walk-forward WAPE was 7.80% and MAE 58,454.9 clicks. Drift (3-day) scored 7.40% on the test days but was not the chosen method. No method beat last-day on more than 5 of the 10 test days. The test period has only ten days. A click forecast cannot establish sales.
 - Scenario benefits are illustrative INR contribution, independent of JD.com historical prices. The best option maximizes preserved units times unit contribution less intervention cost. Unserved demand expires daily. Transfer lead time is adjustable. Emergency purchase assumes two days, 800 units and ₹85,000. Alternate supply assumes three days, 650 units and ₹55,000. Waiting is the zero-benefit baseline. Decisions record the highest-ranked plan and never purchase or reserve goods.
 
 ## Add the missing data without rebuilding clicks

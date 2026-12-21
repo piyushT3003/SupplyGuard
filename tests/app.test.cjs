@@ -312,3 +312,24 @@ test('vercel.json serves the build output with the security headers',{skip:!fs.e
  for(const k of ['Content-Security-Policy','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Permissions-Policy','Cross-Origin-Opener-Policy'])assert(all[k],k);
  assert(/frame-ancestors 'none'/.test(all['Content-Security-Policy']))
 });
+
+test('recommendation range is exact: it matches a brute-force search over contribution per unit',()=>{
+ const {run}=start();
+ const cases=[{},{stock:0},{units:300,horizon:10},{fee:5000},{fee:150000,capacity:900},{days:6},{horizon:2,stock:0}];
+ for(const o of cases){
+  const result=run(`(()=>{const s={...settings,...${JSON.stringify(o)}};const r=robustness(s);
+   const leader=c=>compare({...s,price:c,margin:100}).best.name;
+   const bad=[];for(let c=1;c<=20000;c+=7){const seg=r.segments.find(g=>c>g.from&&c<g.to);if(!seg||seg.plan!==leader(c))bad.push([c,seg&&seg.plan,leader(c)])}
+   return JSON.stringify({bad:bad.slice(0,3),segments:r.segments.length,first:r.segments[0].from,last:r.segments.at(-1).to})})()`);
+  const out=JSON.parse(result);
+  assert.deepEqual(out.bad,[],JSON.stringify(o));
+  assert.equal(out.first,0);
+ }
+});
+test('recommendation range is shown on the recovery page and says the inputs are placeholders',()=>{
+ const {run}=start();
+ const text=run('robustnessText(settings)');
+ assert.match(text,/₹420 contribution per unit/);
+ assert.match(text,/placeholders/);
+ assert.match(run('scenarioResult()'),/What would change this recommendation/);
+});

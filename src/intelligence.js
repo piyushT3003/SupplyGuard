@@ -101,8 +101,8 @@ function demandPage(){
  <p>Dashed line shows the previous seven-day mean. The shaded line tracks observed clicks through March ${day}.</p>
  ${chart(days,15,days.map((_,i)=>mean(chartValues.slice(7+i,14+i))))}</article>
  <div class="dual"><article class="card"><h2>Model comparison</h2>
- ${table(['Method','WAPE','MAE'],fc.models.map((m,i)=>[m.name+(i===fc.winner?' ✓':''),pct(m.wape),fmt(m.mae)]))}
- <p>Selected on March 8–21 by absolute error. Tested on March 22–31 with daily updates. WAPE divides absolute errors by total observed clicks.</p></article>
+ ${table(['Method','WAPE','MAE','Days better than last day'],fc.models.map((m,i)=>[m.name+(i===fc.winner?' ✓':''),pct(m.wape),fmt(m.mae),i===0?'Baseline':m.beats+' of 10']))}
+ <p>Eight methods were compared. The winner was selected on March 8–21 by absolute error, then every method was tested on March 22–31 with daily updates. WAPE divides absolute errors by total observed clicks. No method beat yesterday's clicks on more than half of the test days, so the simplest method stays.</p></article>
  <article class="card"><h2>Walk-forward results</h2>${table(['Target','Estimate','Actual','Inside band'],fc.points.map(r=>[r.target===32?'Apr 1':'Mar '+r.target,fmt(r.estimate),r.actual===null?'Pending':fmt(r.actual),r.actual===null?'—':r.lower<=r.actual&&r.actual<=r.upper?'Yes':'No']))}
  <p>Empirical 90% bands use earlier absolute residuals. Observed coverage was ${pct(fc.coverage)} over ten days. The history is too short for seasonal planning.</p></article></div>`
 }
@@ -119,6 +119,32 @@ function compare(s){
  }).sort((a,b)=>b.net-a.net||a.cost-b.cost);
  return {rows,gross,shortage,best:rows[0],contribution:gross*s.margin/100}
 }
+// Net benefit of a plan is saved*c - cost, where c = price*margin/100 is the contribution per unit.
+// So the recommendation depends on c alone. This finds, exactly, the range of c over which each plan is best.
+function robustness(s){
+ const plans=compare(s).rows.map(r=>({name:r.name,saved:r.saved,cost:r.cost}));
+ const best=(c)=>plans.reduce((a,b)=>{const x=b.saved*c-b.cost,y=a.saved*c-a.cost;return x>y||(x===y&&b.cost<a.cost)?b:a});
+ const segments=[];let from=0,leader=best(0);
+ for(let guard=0;guard<plans.length+1;guard++){
+  let next=Infinity,pick=null;
+  for(const q of plans){
+   if(q.saved<=leader.saved)continue;
+   const cross=(q.cost-leader.cost)/(q.saved-leader.saved);
+   if(cross>from&&(cross<next||(cross===next&&q.saved>pick.saved))){next=cross;pick=q}
+  }
+  segments.push({plan:leader.name,from,to:pick?next:Infinity});
+  if(!pick)break;
+  from=next;leader=pick;
+ }
+ const c=s.price*s.margin/100,current=segments.find(g=>c>=g.from&&c<g.to)||segments[segments.length-1];
+ return {contribution:c,segments,current}
+}
+function robustnessText(s){
+ const r=robustness(s),at=n=>amount(Math.round(n)),cur=r.current;
+ const range=cur.to===Infinity?`above ${at(cur.from)}`:cur.from===0?`below ${at(cur.to)}`:`between ${at(cur.from)} and ${at(cur.to)}`;
+ const others=r.segments.filter(g=>g!==cur).map(g=>`${g.plan} (${g.to===Infinity?'above '+at(g.from):g.from===0?'below '+at(g.to):at(g.from)+' to '+at(g.to)})`);
+ return `At ${at(r.contribution)} contribution per unit (price × margin), ${cur.plan} ranks first. It stays first ${range} per unit.${others.length?' Elsewhere: '+others.join('; ')+'.':''} The price and margin here are placeholders, so check this range against real figures before relying on the ranking.`
+}
 function scenarioResult(){
  const x=compare(settings),p=x.best;
  return `${headerTag('Illustrative INR scenario')}<h2>${p.name}</h2>
@@ -127,6 +153,7 @@ function scenarioResult(){
  ${x.rows.map((r,i)=>`<div class="plan"><div class="spread"><b>${r.name}</b><strong class="${r.net<0?'loss':''}">${amount(r.net)}</strong></div><div class="track"><i style="width:${100*Math.abs(r.net)/Math.max(1,...x.rows.map(s=>Math.abs(s.net)))}%;background:${r.net<0?'#ff947f':i?'#618dfd':'#42e3ca'}"></i></div><small>${r.days} days · ${fmt(r.cap)} unit capacity · ${amount(r.cost)} cost · ${fmt(r.remaining)} unmet units</small></div>`).join('')}
  <div class="inline">${button('approve','Approve scenario','check','primary')}${button('reject','Decline','','secondary')}${button('resetPlan','Reset','reset','secondary')}</div>
  <p class="muted">A decision records this simulation only. No order is placed. Values are adjustable assumptions, independent of the JD.com prices and warehouse counts.</p>
+ <details><summary>What would change this recommendation</summary><p>${robustnessText(settings)}</p></details>
  <details><summary>Calculation and constraints</summary><p>Units exposed = daily demand × disruption days less opening stock, floored at zero. A recovery can serve only remaining demand after its arrival, up to capacity and the original shortage. Net benefit = preserved units × selling price × margin minus cost. Unfilled demand is lost each day. There is no backordering.</p></details>`
 }
 function serviceDays(s,p){

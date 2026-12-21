@@ -5,23 +5,36 @@ from collections import Counter,defaultdict
 from datetime import date
 ROOT=Path(__file__).parent
 
+MODELS=['Last day','7-day mean','Weekly lag','Weighted 3-day','Drift (7-day)','Drift (3-day)',
+        'Weekly lag, level-adjusted','Weekly lag, last-week ratio']
+
+def forecasts(a):
+    """One-step forecasts from history a. Models that need more history fall back to the last day."""
+    last=a[-1]
+    drift7=last+(last-a[-8])/7 if len(a)>=8 else last
+    drift3=last+(last-a[-4])/3 if len(a)>=4 else last
+    level=a[-7]*stats.mean(a[-7:])/stats.mean(a[-14:-7]) if len(a)>=14 else last
+    ratio=a[-7]*last/a[-8] if len(a)>=8 else last
+    return [last,stats.mean(a[-7:]),a[-7],.6*last+.3*a[-2]+.1*a[-3],drift7,drift3,level,ratio]
+
 def predictions(y):
-    def predict(a):
-        return [a[-1],stats.mean(a[-7:]),a[-7],.6*a[-1]+.3*a[-2]+.1*a[-3]]
+    """Pick the method on March 8-21 only, then score every method on March 22-31."""
+    n=len(MODELS)
     def errors(i,k):
-        return [abs(y[j]-predict(y[:j])[k]) for j in range(7,i)]
+        return [abs(y[j]-forecasts(y[:j])[k]) for j in range(7,i)]
     def score(k):
         e=errors(31,k)[14:]
-        return dict(mae=round(stats.mean(e),2),wape=sum(e)/sum(y[21:]))
-    best=min(range(4),key=lambda k:sum(errors(21,k)))
+        base=errors(31,0)[14:]
+        return dict(mae=round(stats.mean(e),2),wape=sum(e)/sum(y[21:]),beats=sum(a<b for a,b in zip(e,base)))
+    best=min(range(n),key=lambda k:sum(errors(21,k)))
     run=[]
     for i in range(21,32):
-        center=predict(y[:i])[best]
+        center=forecasts(y[:i])[best]
         e=sorted(errors(i,best))
         radius=e[min(len(e)-1,math.ceil(.9*(len(e)+1))-1)]
         run.append(dict(target=i+1,actual=y[i] if i<len(y) else None,estimate=round(center),
                         lower=max(0,math.floor(center-radius)),upper=math.ceil(center+radius)))
-    return dict(models=[dict(name=name,**score(i)) for i,name in enumerate(['Last day','7-day mean','Weekly lag','Weighted 3-day'])],
+    return dict(models=[dict(name=name,**score(i)) for i,name in enumerate(MODELS)],
                 winner=best,points=run,coverage=sum(p['lower']<=p['actual']<=p['upper'] for p in run[:-1])/10)
 
 def evaluate(db,candidates):

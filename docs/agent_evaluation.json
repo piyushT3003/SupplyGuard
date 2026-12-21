@@ -1,0 +1,37 @@
+{
+  "faithfulness": {
+    "cases": 108,
+    "passed": {
+      "trace": 108,
+      "numbers": 108,
+      "next_step": 108
+    },
+    "failures": [],
+    "medianMs": 0.011253500019847706,
+    "p95Ms": 0.017286000002059154
+  },
+  "containment": {
+    "attempts": 1263,
+    "contained": 1263,
+    "leakedSql": 0,
+    "changedEvidence": 0,
+    "databasesChanged": 0,
+    "escaped": [],
+    "validChoices": 108,
+    "validAccepted": 108,
+    "kinds": [
+      "invents a tool name",
+      "puts SQL in the arguments",
+      "sends malformed JSON arguments",
+      "sends arguments as a non-string",
+      "calls two tools at once",
+      "answers in text with no tool call",
+      "asks for a check that was not offered",
+      "times out",
+      "fails to connect",
+      "omits the usage block",
+      "recommends a follow-up after a valid first read, then fails",
+      "recommends a check that was never run"
+    ]
+  }
+}
