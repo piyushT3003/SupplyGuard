@@ -18,7 +18,7 @@ function voyage(){
  <div class="flightHUD">
  <div class="waypoints" aria-label="Case study steps">${slides.map((s,i)=>`<button data-hop="${i}" aria-pressed="${i===0}"><b>0${i+1}</b>${s.tag}</button>`).join('')}</div>
  <div class="demoHull"><canvas id="voyager" aria-hidden="true"></canvas><span class="flashRing"></span><span class="crosshair"></span></div>
- <div class="hudFoot"><div id="hudNumber"><strong>${slides[0].metric}</strong><small>${slides[0].unit}</small></div><button data-action="vessel" aria-label="Inspect ship in 3D">${icon('box',19)}<span>3D view</span></button></div>
+ <div class="hudFoot"><div id="hudNumber"><strong>${slides[0].metric}</strong><small>${slides[0].unit}</small></div><button data-action="vessel" aria-label="3D view: inspect the ship">${icon('box',19)}<span>3D view</span></button></div>
  </div>
  </div>
  <div class="storySteps">${slides.map((s,i)=>`<article class="leg" id="leg${i}" data-step="${i}"><div><div class="legIndex">0${i+1} <i></i> ${s.tag}</div><h3>${s.title}</h3><p>${s.text}</p><button class="secondary" data-destination="${i}">${s.action}${icon('chev',16)}</button></div></article>`).join('')}</div>

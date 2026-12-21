@@ -273,3 +273,42 @@ test('canvas alert explorer paints, filters, changes shape and opens the selecte
  assert.equal(run('selected'),run('caseId'));
  assert.equal(run('signalClean'),true)
 });
+
+test('the built page stays small and carries no inlined PNG',()=>{
+ assert(Buffer.byteLength(page)<1_000_000,'dist/index.html is over 1 MB; compress new images before inlining them');
+ assert(!page.includes('data:image/png'),'use the WebP hero instead of an inlined PNG')
+});
+
+test('static files and share-preview tags are built for deployment',()=>{
+ const {execFileSync}=require('node:child_process'),os=require('node:os');
+ const bundle=path.join(__dirname,'../bundle.cjs');
+ const build=env=>{
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'sg-'));
+  execFileSync(process.execPath,[bundle],{env:{PATH:process.env.PATH,SG_DIST:out,...env},stdio:'pipe'});
+  return out
+ };
+ const withUrl=build({SITE_URL:'https://supplyguard.example.com/'});
+ const html=fs.readFileSync(path.join(withUrl,'index.html'),'utf8');
+ for(const tag of ['<meta property="og:image" content="https://supplyguard.example.com/og-image.jpg">','<meta name="twitter:card" content="summary_large_image">','<link rel="canonical" href="https://supplyguard.example.com/">'])assert(html.includes(tag),tag);
+ const jpg=fs.readFileSync(path.join(withUrl,'og-image.jpg'));
+ assert.equal(jpg[0],0xff);assert.equal(jpg[1],0xd8);
+ let i=2,size;
+ while(i<jpg.length){const m=jpg[i+1],len=jpg.readUInt16BE(i+2);if(m>=0xc0&&m<=0xc2){size=[jpg.readUInt16BE(i+7),jpg.readUInt16BE(i+5)];break}i+=2+len}
+ assert.deepEqual(size,[1200,630]);
+ assert.match(fs.readFileSync(path.join(withUrl,'robots.txt'),'utf8'),/Allow: \//);
+ assert.match(fs.readFileSync(path.join(withUrl,'404.html'),'utf8'),/Page not found/);
+ const vercel=fs.readFileSync(path.join(build({VERCEL_PROJECT_PRODUCTION_URL:'supplyguard.vercel.app'}),'index.html'),'utf8');
+ assert(vercel.includes('content="https://supplyguard.vercel.app/og-image.jpg"'));
+ const local=fs.readFileSync(path.join(build({}),'index.html'),'utf8');
+ assert(local.includes('property="og:title"')&&!local.includes('og:image')&&!local.includes('canonical'));
+ const bad=fs.readFileSync(path.join(build({SITE_URL:'javascript:alert(1)'}),'index.html'),'utf8');
+ assert(!bad.includes('javascript:')&&!bad.includes('og:image'))
+});
+
+test('vercel.json serves the build output with the security headers',{skip:!fs.existsSync(path.join(__dirname,'../vercel.json'))&&'vercel.json is not in this build context'},()=>{
+ const v=JSON.parse(fs.readFileSync(path.join(__dirname,'../vercel.json'),'utf8'));
+ assert.equal(v.outputDirectory,'dist');assert.equal(v.buildCommand,'npm run build');
+ const all=Object.fromEntries(v.headers.find(h=>h.source==='/(.*)').headers.map(h=>[h.key,h.value]));
+ for(const k of ['Content-Security-Policy','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Permissions-Policy','Cross-Origin-Opener-Policy'])assert(all[k],k);
+ assert(/frame-ancestors 'none'/.test(all['Content-Security-Policy']))
+});

@@ -10,7 +10,7 @@ SupplyGuard AI turns daily demand spikes into supply chain investigations. Follo
 2. Keep the repository root as the project directory. Use the **Other** framework preset and the checked-in defaults in `vercel.json`. Confirm that the production branch is `main`.
 3. Select **Deploy**. No API key, database or environment variable is needed for this demo.
 
-The build uses Node.js 24 and `npm run build`. It writes the self-contained application to `dist/index.html`. All eight views use hash navigation. Vercel serves only the static output. The public demo performs investigations locally, stores reviews in the browser and uses a historical snapshot. To enable shared SQLite state and optional model calls, use the separate private server described below.
+The build uses Node.js 24 and `npm run build`. It writes the self-contained application to `dist/index.html`, plus `og-image.jpg` for link previews, `robots.txt` and a `404.html` page. Link-preview tags use the production address that Vercel exposes during the build (`VERCEL_PROJECT_PRODUCTION_URL`), so they work on `*.vercel.app` and on a custom domain with no setup. To force a different address, add a `SITE_URL` environment variable such as `https://supplyguard.example.com`. All eight views use hash navigation. Vercel serves only the static output. The public demo performs investigations locally, stores reviews in the browser and uses a historical snapshot. To enable shared SQLite state and optional model calls, use the separate private server described below.
 
 ## Run locally
 
