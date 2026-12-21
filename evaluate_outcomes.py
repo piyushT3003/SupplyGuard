@@ -178,7 +178,7 @@ def report(result, files, verified=True):
     else:
         out += [f"Only {l['alertsUsable']} flagged days had usable orders, which is too few to estimate."]
     out += ["", "## 3. Do bigger click spikes go with bigger order spikes?", ""]
-    out += [f"Spearman correlation {d['spearman']:+.2f} across {d['n']} flagged product-days (permutation p = {d['pValue']:.3f}). {d['reading']}"] if d else ["Too few scored flags."]
+    out += [f"Spearman correlation {d['spearman']:+.2f} across {d['n']} flagged product-days (permutation {'p < 0.001' if d['pValue'] < .001 else 'p = %.3f' % d['pValue']}). {d['reading']}"] if d else ["Too few scored flags."]
     out += ["", "## Limits", "",
             "- Orders and clicks come from the same challenge sample, so some products have very few orders. Low-volume products are excluded from sections 1 and 3 by the minimum-orders rule.",
             "- Late means the same thing as in the app: final delivery after the promised date, ignoring one-day promises and orders with unknown completion.",

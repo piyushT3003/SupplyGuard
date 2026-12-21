@@ -1,0 +1,52 @@
+{
+  "result": {
+    "alertsTotal": 108,
+    "alertsScored": 101,
+    "controlsScored": 15433,
+    "minPriorOrders": 5,
+    "orderSpikeRatio": 2.0,
+    "conversion": {
+      "flaggedSpikeRate": 0.7326732673267327,
+      "controlSpikeRate": 0.09214021901120975,
+      "relativeOrders": 3.7806555988527286,
+      "ci95": [
+        2.7056674000418885,
+        5.167490356685436
+      ],
+      "reading": "Flagged product-days had more orders, relative to the product's usual level, than similar unflagged ones."
+    },
+    "dose": {
+      "n": 101,
+      "spearman": 0.5658357600465929,
+      "pValue": 0.0004997501249375312,
+      "reading": "Bigger click spikes went with bigger order spikes."
+    },
+    "late": {
+      "alertsWithOrders": 82,
+      "alertsUsable": 80,
+      "flaggedLateRate": 0.04915912031047866,
+      "evaluableOrders": 6184,
+      "vsOwnPriorWeek": {
+        "difference": 0.009380939655685011,
+        "ci95": [
+          -0.007808501008857768,
+          0.02657038032022779
+        ],
+        "reading": "No difference that the data can distinguish from chance."
+      },
+      "vsOtherProducts": {
+        "difference": 0.008128519376068379,
+        "ci95": [
+          -0.007689264954929234,
+          0.02394630370706599
+        ],
+        "reading": "No difference that the data can distinguish from chance."
+      }
+    }
+  },
+  "files": {
+    "JD_order_data.csv": "ed7749ce2b6bd38afc872c020711baf315531860221e7a7c572e5bbfb9dfdccc",
+    "JD_delivery_data.csv": "a21d711b4a718429dd5b9f5fc654958cba751107208f025c9bc733ecbbb1fe65"
+  },
+  "verified": true
+}

@@ -50,18 +50,18 @@ SupplyGuard AI replays 31 days of JD.com product-click data, flags unusual deman
 
 ## Results
 
-All figures are from the March 2018 JD.com data. The forecast, agent and recovery rows reproduce from this repository. The filter row needs the raw click file (`python refresh.py --full --download`).
+All figures are from the March 2018 JD.com data. The forecast, agent and recovery rows reproduce from this repository. The outcome row needs the two order and delivery files (`python refresh.py --download`, then `python evaluate_outcomes.py --data data`). The filter row needs the raw click file (`python refresh.py --full --download`).
 
 | Question | Result | Interpretation |
 |---|---|---|
 | Does the anomaly filter beat flagging every candidate? | **No.** Precision 67.0% (69 of 103) against a 69.8% base rate (439 of 629). Recall 15.7%. | The Isolation Forest reduces 683 candidates to 108 flags (84.2% fewer reviews) but does not choose better ones on this proxy. |
 | Does any forecast beat "same as yesterday"? | **No.** Eight methods on 10 held-out days. Last day: WAPE 7.80%. Drift (3-day) scored 7.40% but is not selected, because selection uses days 8 to 21 only. | No other method wins on more than 5 of 10 days. Ten days is a short test and is weak evidence either way. |
-| Do flags predict real orders or late deliveries? | **Not yet measured.** `evaluate_outcomes.py` is built and calibrated on simulated data and has not been run on the real order and delivery files. | The result will be published in `docs/outcome_evaluation.md` whether favorable or not. |
+| Do flags match real orders and late deliveries? | **Orders: yes. Late deliveries: no detectable link.** On the 101 flags with enough order history, orders ran **+378%** above the product's usual level compared with similar unflagged days (95% interval +271% to +517%). 73.3% of flagged days had at least twice the usual orders, against 9.2% of unflagged days. Late rate on flagged days was 4.9%, +0.9 points against the product's prior week (95% interval -0.8 to +2.7). | Click spikes are backed by real order surges, so the flags are not click noise. The data cannot show that flagged days have more late deliveries, and with about 100 flags only large differences could be detected. Observational, so association only. Full report: [`docs/outcome_evaluation.md`](docs/outcome_evaluation.md). |
 | Does the investigation agent report what the data says? | 108 of 108 flags reproduce against an independent recomputation. | Checks the code, not the rules behind it. See [`docs/agent_evaluation.md`](docs/agent_evaluation.md). |
 | Can a misbehaving model make the agent run SQL, change a number or change the database? | 0 of 1,263 scripted bad-model attempts did. Each fell back to the fixed read-only checks. | Scripted failures only. No real model was called. |
 | Is the recovery ranking robust? | It depends on one quantity: contribution per unit (price × margin). Emergency purchase leads above about ₹267 per unit. Warehouse transfer leads from about ₹100 to ₹267. | The default price (₹1,200) and margin (35%) are placeholders, not JD.com figures. |
 
-**Known failures.** The anomaly filter does not improve on its own candidate rule. The naive forecast is the best-selected model. A flag is a click spike, and nothing in the repository yet shows that a flag means a shortage, a demand surge or late deliveries. Order and delivery files are not bundled, so the Recovery scenario uses assumed prices.
+**Known failures.** The anomaly filter does not improve on its own candidate rule. The naive forecast is the best-selected model. A flag is a click spike. Real orders confirm a demand surge, but nothing shows that a flag means a shortage or late deliveries, and the outcome check compares flags with all unflagged days, not with the candidates the filter rejected. Order and delivery files are not bundled in the app snapshot, so the Recovery scenario still uses assumed prices.
 
 ---
 
@@ -146,7 +146,7 @@ Frontend: vanilla JavaScript, Canvas and WebGL, with no framework or CDN. Data a
 
 ## Data
 
-Source: the [JD.com MSOM Data-Driven Challenge 2020 mirror](https://huggingface.co/datasets/a6687543/MSOM_Data_Driven_Challenge_2020/tree/main) ([challenge documentation](https://qn1-next.xuetangonline.com/16644635737635.pdf)). Check the upstream terms before publishing derived data externally.
+Source (listed as ODbL on the dataset page): the [JD.com MSOM Data-Driven Challenge 2020 mirror](https://huggingface.co/datasets/a6687543/MSOM_Data_Driven_Challenge_2020/tree/main) ([challenge documentation](https://qn1-next.xuetangonline.com/16644635737635.pdf)). Check the upstream terms before publishing derived data externally.
 
 The repository contains derived aggregates only. Raw CSV files and customer records are excluded.
 
@@ -160,7 +160,7 @@ The repository contains derived aggregates only. Raw CSV files and customer reco
 | Replay window | March 22 to 31 (38,231 eligible rows) |
 | Candidates / flags | 683 candidates, 108 flags across 73 products |
 
-A missing inventory record does not reveal unit counts. Order and delivery records were not available when the snapshot was built, so no delivery result or realized saving is claimed.
+A missing inventory record does not reveal unit counts. The bundled snapshot was built without order and delivery records, so the app itself claims no delivery result or realized saving. Those files were used separately by `evaluate_outcomes.py` (see [Results](#results)).
 
 ### Adding the order and delivery files
 
@@ -206,7 +206,7 @@ A refresh stages its output and runs the UI tests before replacing `dist/index.h
 
 Decisions record a simulated approval or decline. They never purchase or reserve goods.
 
-**Outcome evaluation.** `evaluate_outcomes.py` tests whether flagged product-days show more orders and later deliveries than controls. It uses cluster-robust regression by product on log order lift, a cluster-robust ratio comparison for late rates, and a permutation test for the dose-response correlation. The rules were fixed before the first run. On simulated data with no real effect, false alarms were 3.5% to 5.5% across the four tests, and a planted effect was found 50 of 50 times. The script refuses to write a report unless both input files match the published checksums. The result is observational and shows association, not cause.
+**Outcome evaluation.** `evaluate_outcomes.py` tests whether flagged product-days show more orders and more late deliveries than controls. It uses cluster-robust regression by product on log order lift, a cluster-robust ratio comparison for late rates, and a permutation test for the dose-response correlation. The rules were fixed before the first run. On simulated data with no real effect, false alarms were 3.5% to 5.5% across the four tests, and a planted effect was found 50 of 50 times. The script refuses to write a report unless both input files match the published checksums. The result is observational and shows association, not cause.
 
 ---
 
@@ -298,7 +298,7 @@ For private hosting, use one replica and one worker, persistent writable storage
 
 ## Limitations
 
-* **Click spikes are not shortages.** Clicks are a demand signal. A flag has not been validated against delivery outcomes.
+* **Click spikes are not shortages.** Flags coincide with real order surges, but no link to late deliveries was detected, and the check could only detect large differences with about 100 flags.
 * **The filter does not beat its own candidate rule** on the persistence proxy, and there are no ground-truth disruption labels.
 * **Short evaluation windows.** The forecast comparison uses ten test days.
 * **Recovery values are assumptions.** Prices, margins, capacities and costs are adjustable placeholders unrelated to JD.com history.
@@ -311,10 +311,9 @@ For private hosting, use one replica and one worker, persistent writable storage
 
 ## Roadmap
 
-1. Run `evaluate_outcomes.py` on the real order and delivery files and publish the result, favorable or not.
-2. Rebuild the replay snapshot with the click data to report precision at a fixed review budget and the calibration of the anomaly score.
-3. Replace placeholder prices with unit prices from the order data, or keep the sensitivity range as the primary output.
-4. Measure the model-assisted agent path with a real model and a labeled set of cases.
+1. Rebuild the replay snapshot with the click data to report precision at a fixed review budget and the calibration of the anomaly score, and compare flagged days with the rejected candidates on real orders.
+2. Replace placeholder prices with unit prices from the order data, or keep the sensitivity range as the primary output.
+3. Measure the model-assisted agent path with a real model and a labeled set of cases.
 
 ---
 
